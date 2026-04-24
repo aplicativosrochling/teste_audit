@@ -200,8 +200,58 @@ canvas{cursor:default;}
 .bar-alert{background:linear-gradient(135deg,#ff3d57,#c9002a);color:#fff;animation:pulse 1.8s infinite;}
 .bar-inprogress{background:linear-gradient(135deg,#ffb300,#e67e00);color:#fff;}
 @keyframes pulse{0%,100%{opacity:1;}50%{opacity:.7;}}
-.gantt-tooltip{position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);background:var(--card2);color:var(--text);padding:6px 10px;border-radius:8px;font-size:11px;white-space:nowrap;border:1px solid var(--border);box-shadow:var(--shadow-md);display:none;z-index:50;pointer-events:none;}
+
+/* ---- Barra com arquivo anexado ---- */
+.gantt-bar.has-file{outline:2px solid rgba(255,255,255,.55);outline-offset:-2px;overflow:visible;}
+.gantt-bar.has-file::after{
+  content:'📎';
+  position:absolute;top:-8px;right:-5px;
+  font-size:11px;line-height:1;
+  background:var(--card2);border:1px solid var(--border);
+  border-radius:50%;width:18px;height:18px;
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 2px 6px rgba(0,0,0,.4);
+  z-index:10;pointer-events:none;
+}
+.bar-file-btn{
+  position:absolute;inset:0;
+  display:flex;align-items:center;justify-content:center;gap:3px;
+  background:rgba(0,0,0,.0);border:none;color:inherit;
+  cursor:pointer;border-radius:inherit;
+  font-size:11px;font-weight:700;font-family:'DM Sans',sans-serif;
+  transition:background .15s;
+  width:100%;
+}
+.bar-file-btn:hover{background:rgba(0,0,0,.18);}
+
+/* Tooltip rico */
+.gantt-tooltip{position:absolute;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%);
+  background:var(--card2);color:var(--text);padding:8px 12px;border-radius:10px;
+  font-size:11px;white-space:nowrap;border:1px solid var(--border);
+  box-shadow:var(--shadow-md);display:none;z-index:50;pointer-events:none;min-width:120px;}
+.gantt-tooltip-title{font-weight:700;margin-bottom:2px;}
+.gantt-tooltip-file{color:var(--accent);margin-top:4px;font-size:10px;display:flex;align-items:center;gap:4px;}
 .gantt-bar:hover .gantt-tooltip{display:block;}
+
+/* Mini preview popup do arquivo no Gantt */
+.gantt-file-popup{
+  position:fixed;z-index:1500;
+  background:var(--card);border:1px solid var(--border);
+  border-radius:16px;box-shadow:var(--shadow-lg);
+  width:520px;max-width:95vw;
+  animation:modalIn .2s ease;
+  display:flex;flex-direction:column;
+  overflow:hidden;
+}
+.gantt-file-popup-head{
+  display:flex;align-items:center;gap:10px;
+  padding:12px 16px;background:var(--card2);
+  border-bottom:1px solid var(--border);flex-shrink:0;
+}
+.gantt-file-popup-title{font-size:13px;font-weight:700;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.gantt-file-popup-body{height:340px;overflow:hidden;position:relative;}
+.gantt-file-popup-actions{display:flex;gap:8px;padding:10px 16px;border-top:1px solid var(--border);background:var(--card2);flex-shrink:0;}
+.gantt-popup-backdrop{position:fixed;inset:0;z-index:1499;}
 .gantt-legend{display:flex;gap:20px;padding:14px 22px;border-top:1px solid var(--border);background:var(--card2);flex-wrap:wrap;}
 .legend-dot{width:12px;height:12px;border-radius:4px;flex-shrink:0;}
 .legend-item{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-secondary);}
@@ -527,7 +577,7 @@ select.form-input option{background:var(--card);}
         <div class="legend-item"><div class="legend-dot" style="background:linear-gradient(135deg,#ffb300,#e67e00);"></div>Em andamento</div>
         <div class="legend-item"><div class="legend-dot" style="background:linear-gradient(135deg,#ff3d57,#c9002a);"></div>Atrasado</div>
         <div class="legend-item"><div class="legend-dot" style="background:var(--border);"></div>Não agendado</div>
-        <div style="margin-left:auto;font-size:11px;color:var(--text-secondary);">💡 Clique nas barras para alternar status</div>
+        <div style="margin-left:auto;font-size:11px;color:var(--text-secondary);">💡 Clique nas barras para ver arquivo · Barras sem arquivo: alterna status · <span style="color:var(--accent);">📎 = arquivo anexado</span></div>
       </div>
     </div>
   </div>
@@ -1777,26 +1827,49 @@ function renderGantt() {
   document.getElementById('ganttHead').innerHTML = MONTHS.map(m => `<div class="gantt-month-label">${m}</div>`).join('');
   document.getElementById('ganttCount').textContent = `${state.filtered.length} de ${state.audits.length} registros`;
   document.getElementById('ganttRows').innerHTML = state.filtered.map(a => {
-    const rColor = RISK_COLORS[a.risk] || 'var(--accent)';
+    const rColor  = RISK_COLORS[a.risk] || 'var(--accent)';
+    const hasFile = !!(a.file && a.file.name);
+    const fileExt = hasFile ? (a.file.name.split('.').pop().toLowerCase()) : '';
+    const fileIcon = {pdf:'📕',jpg:'🖼️',jpeg:'🖼️',png:'🖼️',xls:'📗',xlsx:'📗',csv:'📊',doc:'📘',docx:'📘',txt:'📝'}[fileExt] || '📄';
     return `
       <div class="gantt-row" onclick="viewAudit(${a.id})">
         <div class="gantt-info">
-          <div class="gantt-item-title">${a.sap}</div>
+          <div class="gantt-item-title" style="display:flex;align-items:center;gap:6px;">
+            ${a.sap}
+            ${hasFile ? `<span title="${a.file.name}" style="font-size:13px;opacity:.8;cursor:pointer;" onclick="event.stopPropagation();openGanttFilePopup(${a.id},this)">${fileIcon}</span>` : ''}
+          </div>
           <div class="gantt-item-sub">
             <span class="badge badge-client" style="background:${rColor}20;color:${rColor};">${a.client}</span>
             <span>${a.desc}</span>
           </div>
-          <div style="margin-top:4px;">
+          <div style="margin-top:4px;display:flex;align-items:center;gap:6px;">
             <span class="badge ${a.status==='Aprovado'?'badge-green':a.status==='Pendente'?'badge-yellow':'badge-red'}">${a.status}</span>
+            ${hasFile ? `<span style="font-size:10px;color:var(--accent);opacity:.8;">📎 ${a.file.name.length>18?a.file.name.slice(0,15)+'…':a.file.name}</span>` : ''}
           </div>
         </div>
         <div class="gantt-bars">
           ${a.months.map((v,i) => {
-            const cls  = ['bar-empty','bar-scheduled','bar-completed','bar-inprogress','bar-alert'][v] || 'bar-empty';
-            const icon = ['','📅','✓','⚡','⚠'][v] || '';
+            const cls     = ['bar-empty','bar-scheduled','bar-completed','bar-inprogress','bar-alert'][v] || 'bar-empty';
+            const icon    = ['','📅','✓','⚡','⚠'][v] || '';
+            const active  = v > 0;
+            // Barras ativas com arquivo: clique abre popup; barras vazias: toggle normal
+            if (active && hasFile) {
+              return `<div class="gantt-bar ${cls} has-file" style="position:relative;"
+                onclick="event.stopPropagation();openGanttFilePopup(${a.id},this,${i})">
+                <button class="bar-file-btn" title="Ver arquivo · ${MONTHS[i]}">${icon} <span style="font-size:10px;opacity:.85;margin-left:2px;">📎</span></button>
+                <div class="gantt-tooltip">
+                  <div class="gantt-tooltip-title">${MONTHS[i]}: ${STATUS_LABELS[v]||'Não agendado'}</div>
+                  <div class="gantt-tooltip-file">📎 ${a.file.name.length>22?a.file.name.slice(0,20)+'…':a.file.name}</div>
+                  <div style="font-size:10px;color:var(--text-secondary);margin-top:3px;">Clique para visualizar · Segurar para alterar status</div>
+                </div>
+              </div>`;
+            }
             return `<div class="gantt-bar ${cls}" onclick="event.stopPropagation();toggleMonth(${a.id},${i})">
               ${icon}
-              <div class="gantt-tooltip">${MONTHS[i]}: ${STATUS_LABELS[v]||'Não agendado'}</div>
+              <div class="gantt-tooltip">
+                <div class="gantt-tooltip-title">${MONTHS[i]}: ${STATUS_LABELS[v]||'Não agendado'}</div>
+                ${hasFile && !active ? '<div style="font-size:10px;color:var(--text-secondary);margin-top:2px;">Arquivo anexado — ative o mês para visualizar</div>' : ''}
+              </div>
             </div>`;
           }).join('')}
         </div>
@@ -1814,6 +1887,169 @@ function toggleMonth(id, month) {
     renderMetrics();
     renderCharts();
     notify('Status de ' + MONTHS[month] + ' atualizado');
+  }
+}
+
+// ======= POPUP DE ARQUIVO NO GANTT =======
+let _ganttPopupAuditId = null;
+let _ganttPopupMonthIdx = null;
+
+function openGanttFilePopup(auditId, triggerEl, monthIdx) {
+  const a = state.audits.find(x => x.id === auditId);
+  if (!a?.file) { notify('Nenhum arquivo anexado a esta auditoria.', 'warn'); return; }
+  if (!a.file.data) { notify('Arquivo sem dados. Re-anexe o arquivo para visualizar.', 'warn'); return; }
+
+  _ganttPopupAuditId  = auditId;
+  _ganttPopupMonthIdx = monthIdx ?? null;
+
+  // Remove popup anterior se houver
+  closeGanttFilePopup(true);
+
+  const file    = a.file;
+  const ext     = (file.name || '').split('.').pop().toLowerCase();
+  const fileIco = {pdf:'📕',jpg:'🖼️',jpeg:'🖼️',png:'🖼️',gif:'🖼️',webp:'🖼️',xls:'📗',xlsx:'📗',csv:'📊',doc:'📘',docx:'📘',txt:'📝'}[ext] || '📄';
+  const extColor= {pdf:'#ff4757',jpg:'#a855f7',jpeg:'#a855f7',png:'#a855f7',xls:'#00b248',xlsx:'#00b248',csv:'#00b248',doc:'#0066ff',docx:'#0066ff',txt:'#ffb300'}[ext] || 'var(--accent)';
+
+  const monthLabel = monthIdx != null ? ' · ' + MONTHS[monthIdx] : '';
+
+  // Backdrop
+  const backdrop = document.createElement('div');
+  backdrop.className = 'gantt-popup-backdrop';
+  backdrop.id = 'ganttPopupBackdrop';
+  backdrop.onclick = closeGanttFilePopup;
+  document.body.appendChild(backdrop);
+
+  // Popup
+  const popup = document.createElement('div');
+  popup.className = 'gantt-file-popup';
+  popup.id = 'ganttFilePopup';
+
+  popup.innerHTML = `
+    <div class="gantt-file-popup-head">
+      <span style="font-size:20px;">${fileIco}</span>
+      <div class="gantt-file-popup-title">${escapeHtml(a.sap)} — ${escapeHtml(file.name)}</div>
+      <span style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:10px;background:${extColor}22;color:${extColor};text-transform:uppercase;flex-shrink:0;">${ext}</span>
+      <button onclick="closeGanttFilePopup()" style="width:28px;height:28px;border-radius:7px;background:var(--surface);border:1px solid var(--border);color:var(--text);cursor:pointer;font-size:14px;flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all .2s;" onmouseover="this.style.background='var(--danger)';this.style.color='#fff'" onmouseout="this.style.background='var(--surface)';this.style.color='var(--text)'">✕</button>
+    </div>
+    <div class="gantt-file-popup-body" id="ganttPopupBody">
+      <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:12px;color:var(--text-secondary);">
+        <div style="width:32px;height:32px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin 1s linear infinite;"></div>
+        <span style="font-size:13px;">Carregando...</span>
+      </div>
+    </div>
+    <div class="gantt-file-popup-actions">
+      <div style="flex:1;font-size:11px;color:var(--text-secondary);display:flex;align-items:center;gap:6px;">
+        <span>${a.client} · ${a.desc.length>30?a.desc.slice(0,28)+'…':a.desc}${monthLabel}</span>
+      </div>
+      <button class="btn btn-sm" onclick="ganttPopupToggleStatus()" title="Alterar status do mês" ${monthIdx==null?'style="display:none"':''}>🔄 Alterar Status</button>
+      <button class="btn btn-sm" onclick="ganttPopupDownload()">⬇ Baixar</button>
+      <button class="btn btn-sm btn-primary" onclick="openFullViewer()">⛶ Tela Cheia</button>
+    </div>`;
+
+  // Posiciona o popup centralizado na viewport
+  popup.style.cssText += ';position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);';
+  document.body.appendChild(popup);
+
+  // Renderiza conteúdo no body do popup
+  setTimeout(() => renderGanttFileContent(file, ext, document.getElementById('ganttPopupBody')), 50);
+}
+
+function renderGanttFileContent(file, ext, container) {
+  if (ext === 'pdf') {
+    container.innerHTML = `<iframe src="${file.data}" style="width:100%;height:100%;border:none;background:#fff;"></iframe>`;
+    return;
+  }
+  if (['jpg','jpeg','png','gif','webp','bmp'].includes(ext)) {
+    container.innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:center;height:100%;padding:16px;overflow:auto;background:var(--surface);">
+        <img src="${file.data}" alt="${escapeHtml(file.name)}" style="max-width:100%;max-height:100%;object-fit:contain;border-radius:6px;box-shadow:0 8px 30px rgba(0,0,0,.4);">
+      </div>`;
+    return;
+  }
+  if (['xlsx','xls'].includes(ext)) {
+    container.innerHTML = `<div style="display:flex;align-items:center;justify-content:center;height:100%;gap:12px;color:var(--text-secondary);flex-direction:column;"><div style="width:32px;height:32px;border:3px solid var(--border);border-top-color:var(--success);border-radius:50%;animation:spin 1s linear infinite;"></div><span>Lendo planilha...</span></div>`;
+    try {
+      const base64 = file.data.split(',')[1];
+      const binary = atob(base64);
+      const bytes  = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      const wb   = XLSX.read(bytes, {type:'array'});
+      const ws   = wb.Sheets[wb.SheetNames[0]];
+      const data = XLSX.utils.sheet_to_json(ws, {header:1, defval:''});
+      if (!data.length) { container.innerHTML = '<div style="padding:20px;color:var(--text-secondary)">Planilha vazia.</div>'; return; }
+      const hdr  = data[0].map(h => `<th style="padding:6px 10px;background:var(--card2);border:1px solid var(--border);font-size:11px;white-space:nowrap;position:sticky;top:0;">${escapeHtml(String(h))}</th>`).join('');
+      const rows = data.slice(1).map(r => `<tr>${data[0].map((_,ci) => `<td style="padding:5px 10px;border:1px solid var(--border);font-size:11px;">${escapeHtml(String(r[ci]??''))}</td>`).join('')}</tr>`).join('');
+      container.innerHTML = `<div style="overflow:auto;height:100%;padding:12px;"><table style="border-collapse:collapse;width:100%;"><thead><tr>${hdr}</tr></thead><tbody>${rows}</tbody></table></div>`;
+    } catch(e) { container.innerHTML = `<div style="padding:20px;color:var(--danger);">Erro ao ler planilha: ${escapeHtml(e.message)}</div>`; }
+    return;
+  }
+  if (ext === 'docx') {
+    container.innerHTML = `<div style="display:flex;align-items:center;justify-content:center;height:100%;gap:12px;color:var(--text-secondary);flex-direction:column;"><div style="width:32px;height:32px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin 1s linear infinite;"></div><span>Processando Word...</span></div>`;
+    try {
+      const base64 = file.data.split(',')[1];
+      const binary = atob(base64);
+      const bytes  = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      mammoth.convertToHtml({arrayBuffer: bytes.buffer}).then(r => {
+        const safe = typeof DOMPurify !== 'undefined' ? DOMPurify.sanitize(r.value||'') : r.value||'';
+        container.innerHTML = `<div style="overflow:auto;height:100%;padding:24px 32px;font-size:13px;line-height:1.7;color:var(--text);">${safe || '<p style="color:var(--text-secondary)">Documento vazio.</p>'}</div>`;
+      }).catch(e => { container.innerHTML = `<div style="padding:20px;color:var(--danger);">Erro: ${escapeHtml(e.message)}</div>`; });
+    } catch(e) { container.innerHTML = `<div style="padding:20px;color:var(--danger);">Erro: ${escapeHtml(e.message)}</div>`; }
+    return;
+  }
+  if (ext === 'txt' || ext === 'csv') {
+    try {
+      const text = decodeURIComponent(escape(atob(file.data.split(',')[1])));
+      container.innerHTML = `<div style="overflow:auto;height:100%;padding:16px;"><pre style="font-family:'DM Sans',monospace;font-size:12px;line-height:1.6;color:var(--text);white-space:pre-wrap;">${escapeHtml(text)}</pre></div>`;
+    } catch(e) { container.innerHTML = `<div style="padding:20px;color:var(--danger);">Erro ao ler: ${escapeHtml(e.message)}</div>`; }
+    return;
+  }
+  // Tipo não suportado no popup — sugere tela cheia
+  container.innerHTML = `
+    <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:12px;color:var(--text-secondary);text-align:center;padding:24px;">
+      <span style="font-size:40px;">📄</span>
+      <div style="font-size:14px;font-weight:600;color:var(--text);">Arquivo .${escapeHtml(ext)}</div>
+      <div style="font-size:12px;">Este tipo não suporta pré-visualização inline.</div>
+      <button class="btn btn-primary" onclick="openFullViewer()">⛶ Abrir Visualizador Completo</button>
+    </div>`;
+}
+
+function closeGanttFilePopup(silent) {
+  const bd = document.getElementById('ganttPopupBackdrop');
+  const pp = document.getElementById('ganttFilePopup');
+  if (bd) bd.remove();
+  if (pp) pp.remove();
+  if (!silent) { _ganttPopupAuditId = null; _ganttPopupMonthIdx = null; }
+}
+
+function ganttPopupToggleStatus() {
+  if (_ganttPopupAuditId == null || _ganttPopupMonthIdx == null) return;
+  const a = state.audits.find(x => x.id === _ganttPopupAuditId);
+  if (!a) return;
+  a.months[_ganttPopupMonthIdx] = (a.months[_ganttPopupMonthIdx] + 1) % 5;
+  saveAudits();
+  state.filtered = [...state.audits];
+  filterGantt();
+  renderMetrics();
+  renderCharts();
+  closeGanttFilePopup();
+  notify('Status de ' + MONTHS[_ganttPopupMonthIdx] + ' atualizado');
+}
+
+function ganttPopupDownload() {
+  const a = state.audits.find(x => x.id === _ganttPopupAuditId);
+  if (!a?.file?.data) { notify('Arquivo não disponível','warn'); return; }
+  const link = document.createElement('a');
+  link.href = a.file.data; link.download = a.file.name; link.click();
+  notify('Download iniciado: ' + a.file.name);
+}
+
+function openFullViewer() {
+  // Salva o currentViewId e abre o visualizador completo
+  if (_ganttPopupAuditId != null) {
+    state.currentViewId = _ganttPopupAuditId;
+    closeGanttFilePopup();
+    openFileViewer();
   }
 }
 
@@ -2428,6 +2664,9 @@ Object.assign(window, {
   openFileViewer, closeFileViewer, downloadAttachment,
   filterGantt, clearFilters,
   toggleMonth,
+  // Gantt file popup
+  openGanttFilePopup, closeGanttFilePopup,
+  ganttPopupToggleStatus, ganttPopupDownload, openFullViewer,
   handleFile, removeFile,
   openImportModal, closeImportModal,
   handleImportFile, applyImport, importBackupJSON,
