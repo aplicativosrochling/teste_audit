@@ -288,6 +288,25 @@ select.form-input option{background:var(--card);}
 .modal-footer .btn{flex:1;}
 
 .months-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;grid-column:span 2;}
+
+/* ---- Linha de arquivo por mês ---- */
+.month-file-row{
+  display:flex;align-items:center;gap:10px;
+  padding:10px 14px;border-radius:10px;
+  background:var(--surface);border:1px solid var(--border);
+  transition:border-color .2s;
+}
+.month-file-row:hover{border-color:var(--border-hover);}
+.month-file-row.has-file{background:rgba(0,198,255,.06);border-color:rgba(0,198,255,.25);}
+.month-file-row.inactive{opacity:.45;}
+.mfr-month{font-size:11px;font-weight:700;color:var(--text-secondary);text-transform:uppercase;
+  letter-spacing:.8px;min-width:30px;flex-shrink:0;}
+.mfr-status{font-size:13px;min-width:18px;flex-shrink:0;}
+.mfr-info{flex:1;min-width:0;}
+.mfr-name{font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.mfr-size{font-size:10px;color:var(--text-secondary);}
+.mfr-empty{font-size:12px;color:var(--text-secondary);font-style:italic;}
+.mfr-actions{display:flex;gap:6px;flex-shrink:0;}
 .month-cell{display:flex;flex-direction:column;align-items:center;gap:4px;}
 .month-cell label{font-size:10px;color:var(--text-secondary);font-weight:600;}
 .month-select{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:7px;padding:5px 2px;color:var(--text);font-size:11px;outline:none;text-align:center;cursor:pointer;font-family:'DM Sans',sans-serif;}
@@ -577,7 +596,7 @@ select.form-input option{background:var(--card);}
         <div class="legend-item"><div class="legend-dot" style="background:linear-gradient(135deg,#ffb300,#e67e00);"></div>Em andamento</div>
         <div class="legend-item"><div class="legend-dot" style="background:linear-gradient(135deg,#ff3d57,#c9002a);"></div>Atrasado</div>
         <div class="legend-item"><div class="legend-dot" style="background:var(--border);"></div>Não agendado</div>
-        <div style="margin-left:auto;font-size:11px;color:var(--text-secondary);">💡 Clique nas barras para ver arquivo · Barras sem arquivo: alterna status · <span style="color:var(--accent);">📎 = arquivo anexado</span></div>
+        <div style="margin-left:auto;font-size:11px;color:var(--text-secondary);">💡 Barra com 📎 = clique para ver relatório · Barra ativa sem arquivo = clique para anexar · Barra vazia = clique para ativar</div>
       </div>
     </div>
   </div>
@@ -819,22 +838,10 @@ select.form-input option{background:var(--card);}
           <div class="months-grid" id="nMonthsGrid"></div>
         </div>
         <div class="form-divider"></div>
-        <div class="form-group full" id="nFileZoneWrap">
-          <label class="form-label">Anexar Relatório</label>
-          <div class="file-zone" onclick="document.getElementById('nFile').click()">
-            <div style="font-size:28px;">📎</div>
-            <div class="file-zone-label">Clique para anexar arquivo</div>
-            <div class="file-zone-sub">PDF, DOC, XLS, JPG — máx. 10 MB</div>
-            <input type="file" id="nFile" style="display:none" onchange="handleFile('n',event)" accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png">
-          </div>
-          <div class="file-attached" id="nFilePreview" style="display:none;">
-            <div class="file-attached-icon">📄</div>
-            <div class="file-attached-info">
-              <div class="file-attached-name" id="nFileName"></div>
-              <div class="file-attached-size" id="nFileSize"></div>
-            </div>
-            <button class="btn btn-sm btn-danger" onclick="removeFile('n')">✕</button>
-          </div>
+        <div class="form-group full">
+          <label class="form-label">📎 Relatórios por Mês</label>
+          <div style="font-size:11px;color:var(--text-secondary);margin-bottom:10px;">Anexe um arquivo de relatório para cada mês de auditoria ativo.</div>
+          <div id="nMonthFilesGrid" style="display:flex;flex-direction:column;gap:8px;"></div>
         </div>
       </div>
     </div>
@@ -901,20 +908,9 @@ select.form-input option{background:var(--card);}
         </div>
         <div class="form-divider"></div>
         <div class="form-group full">
-          <label class="form-label">Relatório Anexado</label>
-          <div class="file-zone" onclick="document.getElementById('eFile').click()">
-            <div style="font-size:24px;">📎</div>
-            <div class="file-zone-label">Clique para atualizar arquivo</div>
-            <input type="file" id="eFile" style="display:none" onchange="handleFile('e',event)" accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png">
-          </div>
-          <div class="file-attached" id="eFilePreview" style="display:none;margin-top:8px;">
-            <div class="file-attached-icon">📄</div>
-            <div class="file-attached-info">
-              <div class="file-attached-name" id="eFileName"></div>
-              <div class="file-attached-size" id="eFileSize"></div>
-            </div>
-            <button class="btn btn-sm btn-danger" onclick="removeFile('e')">✕</button>
-          </div>
+          <label class="form-label">📎 Relatórios por Mês</label>
+          <div style="font-size:11px;color:var(--text-secondary);margin-bottom:10px;">Cada mês ativo pode ter seu próprio relatório de auditoria.</div>
+          <div id="eMonthFilesGrid" style="display:flex;flex-direction:column;gap:8px;"></div>
         </div>
       </div>
     </div>
@@ -935,15 +931,7 @@ select.form-input option{background:var(--card);}
     </div>
     <div class="modal-body">
       <div class="view-grid" id="viewGrid"></div>
-      <div class="file-attached" id="viewFileArea" style="display:none;">
-        <div class="file-attached-icon" id="viewFileIcon">📄</div>
-        <div class="file-attached-info">
-          <div class="file-attached-name" id="viewFileName"></div>
-          <div class="file-attached-size" id="viewFileSize"></div>
-        </div>
-        <button class="btn btn-sm btn-primary" onclick="openFileViewer()">👁 Visualizar</button>
-        <button class="btn btn-sm" onclick="downloadAttachment()">⬇ Baixar</button>
-      </div>
+      <div id="viewFilesArea"></div>
     </div>
     <div class="modal-footer">
       <button class="btn" onclick="closeModal('viewModal')">Fechar</button>
@@ -1251,10 +1239,19 @@ async function saveAudits() {
       const currentIds = new Set(state.audits.map(a => String(a.id)));
       existing.docs.forEach(d => { if (!currentIds.has(d.id)) batch.delete(d.ref); });
       state.audits.forEach(a => {
-        const toSave = { ...a };
-        if (toSave.file?.data && toSave.file.data.length > 500000) {
-          toSave.file = { name: toSave.file.name, size: toSave.file.size, type: toSave.file.type, data: null };
+        const toSave = { ...a, files: {} };
+        // Para cada arquivo por mês: se muito grande, salva só metadados no Firestore
+        if (a.files) {
+          Object.entries(a.files).forEach(([mi, f]) => {
+            if (f?.data && f.data.length > 500000) {
+              toSave.files[mi] = { name: f.name, size: f.size, type: f.type, data: null };
+            } else {
+              toSave.files[mi] = f;
+            }
+          });
         }
+        // Remove campo legado se existir
+        delete toSave.file;
         batch.set(doc(COL, String(a.id)), toSave);
       });
       await batch.commit();
@@ -1273,12 +1270,20 @@ async function saveAudits() {
 
 function _saveLocalCache() {
   try {
-    const lean = state.audits.map(a => ({
-      ...a,
-      file: a.file ? { name: a.file.name, size: a.file.size, type: a.file.type, data: a.file.data || null } : null
-    }));
-    localStorage.setItem('audits_t1_cache', JSON.stringify(lean));
-  } catch(e) {}
+    // Preserva os dados completos (incluindo base64 dos arquivos por mês)
+    localStorage.setItem('audits_t1_cache', JSON.stringify(state.audits));
+  } catch(e) {
+    // Se localStorage cheio, tenta salvar sem os dados dos arquivos
+    try {
+      const lean = state.audits.map(a => ({
+        ...a,
+        files: Object.fromEntries(
+          Object.entries(a.files || {}).map(([mi, f]) => [mi, f ? {name:f.name,size:f.size,type:f.type,data:null} : null])
+        )
+      }));
+      localStorage.setItem('audits_t1_cache', JSON.stringify(lean));
+    } catch(e2) {}
+  }
 }
 function _loadLocalCache() {
   try {
@@ -1294,10 +1299,23 @@ async function loadLocalAudits() {
     const snap = await getDocs(COL);
     if (!snap.empty) {
       const fromFirebase = snap.docs.map(d => d.data()).sort((a, b) => a.id - b.id);
+      // Mescla dados de arquivos por mês do cache local (arquivos grandes que não foram para o Firestore)
       const cache = _loadLocalCache();
       if (cache) {
         const cacheMap = Object.fromEntries(cache.map(a => [a.id, a]));
-        fromFirebase.forEach(a => { if (!a.file?.data && cacheMap[a.id]?.file?.data) a.file = cacheMap[a.id].file; });
+        fromFirebase.forEach(a => {
+          if (!a.files) a.files = {};
+          const ca = cacheMap[a.id];
+          if (ca?.files) {
+            Object.entries(ca.files).forEach(([mi, cf]) => {
+              if (cf?.data && (!a.files[mi]?.data)) {
+                a.files[mi] = cf;
+              }
+            });
+          }
+          // Migração legado
+          if (!a.files && ca?.file) { a.files = {}; }
+        });
       }
       return fromFirebase;
     }
@@ -1318,7 +1336,15 @@ function startRealtimeSync() {
       const incoming = snap.docs.map(d => d.data()).sort((a, b) => a.id - b.id);
       if (!incoming.length) return;
       const localMap = Object.fromEntries(state.audits.map(a => [a.id, a]));
-      incoming.forEach(a => { if (!a.file?.data && localMap[a.id]?.file?.data) a.file = localMap[a.id].file; });
+      incoming.forEach(a => {
+        if (!a.files) a.files = {};
+        const la = localMap[a.id];
+        if (la?.files) {
+          Object.entries(la.files).forEach(([mi, lf]) => {
+            if (lf?.data && !a.files[mi]?.data) a.files[mi] = lf;
+          });
+        }
+      });
       state.audits   = incoming;
       state.filtered = [...state.audits];
       updateFilterOptions();
@@ -1827,24 +1853,23 @@ function renderGantt() {
   document.getElementById('ganttHead').innerHTML = MONTHS.map(m => `<div class="gantt-month-label">${m}</div>`).join('');
   document.getElementById('ganttCount').textContent = `${state.filtered.length} de ${state.audits.length} registros`;
   document.getElementById('ganttRows').innerHTML = state.filtered.map(a => {
+    migrateAuditFiles(a);
     const rColor  = RISK_COLORS[a.risk] || 'var(--accent)';
-    const hasFile = !!(a.file && a.file.name);
-    const fileExt = hasFile ? (a.file.name.split('.').pop().toLowerCase()) : '';
-    const fileIcon = {pdf:'📕',jpg:'🖼️',jpeg:'🖼️',png:'🖼️',xls:'📗',xlsx:'📗',csv:'📊',doc:'📘',docx:'📘',txt:'📝'}[fileExt] || '📄';
+    const files   = a.files || {};
+    const totalFiles = Object.values(files).filter(f => f?.name).length;
     return `
       <div class="gantt-row" onclick="viewAudit(${a.id})">
         <div class="gantt-info">
           <div class="gantt-item-title" style="display:flex;align-items:center;gap:6px;">
             ${a.sap}
-            ${hasFile ? `<span title="${a.file.name}" style="font-size:13px;opacity:.8;cursor:pointer;" onclick="event.stopPropagation();openGanttFilePopup(${a.id},this)">${fileIcon}</span>` : ''}
+            ${totalFiles > 0 ? `<span style="font-size:11px;background:rgba(0,198,255,.15);color:var(--accent);padding:1px 7px;border-radius:10px;font-weight:700;" title="${totalFiles} relatório(s) anexado(s)">📎 ${totalFiles}</span>` : ''}
           </div>
           <div class="gantt-item-sub">
             <span class="badge badge-client" style="background:${rColor}20;color:${rColor};">${a.client}</span>
             <span>${a.desc}</span>
           </div>
-          <div style="margin-top:4px;display:flex;align-items:center;gap:6px;">
+          <div style="margin-top:4px;">
             <span class="badge ${a.status==='Aprovado'?'badge-green':a.status==='Pendente'?'badge-yellow':'badge-red'}">${a.status}</span>
-            ${hasFile ? `<span style="font-size:10px;color:var(--accent);opacity:.8;">📎 ${a.file.name.length>18?a.file.name.slice(0,15)+'…':a.file.name}</span>` : ''}
           </div>
         </div>
         <div class="gantt-bars">
@@ -1852,24 +1877,31 @@ function renderGantt() {
             const cls     = ['bar-empty','bar-scheduled','bar-completed','bar-inprogress','bar-alert'][v] || 'bar-empty';
             const icon    = ['','📅','✓','⚡','⚠'][v] || '';
             const active  = v > 0;
-            // Barras ativas com arquivo: clique abre popup; barras vazias: toggle normal
+            const hasFile = !!(files[i] && files[i].name);
             if (active && hasFile) {
+              const fIcon = getFileIcon(files[i].name);
               return `<div class="gantt-bar ${cls} has-file" style="position:relative;"
                 onclick="event.stopPropagation();openGanttFilePopup(${a.id},this,${i})">
-                <button class="bar-file-btn" title="Ver arquivo · ${MONTHS[i]}">${icon} <span style="font-size:10px;opacity:.85;margin-left:2px;">📎</span></button>
+                <button class="bar-file-btn" title="Ver relatório · ${MONTHS[i]}">${icon} <span style="font-size:10px;opacity:.85;margin-left:2px;">${fIcon}</span></button>
                 <div class="gantt-tooltip">
                   <div class="gantt-tooltip-title">${MONTHS[i]}: ${STATUS_LABELS[v]||'Não agendado'}</div>
-                  <div class="gantt-tooltip-file">📎 ${a.file.name.length>22?a.file.name.slice(0,20)+'…':a.file.name}</div>
-                  <div style="font-size:10px;color:var(--text-secondary);margin-top:3px;">Clique para visualizar · Segurar para alterar status</div>
+                  <div class="gantt-tooltip-file">📎 ${files[i].name.length>22?files[i].name.slice(0,20)+'…':files[i].name}</div>
+                  <div style="font-size:10px;color:var(--text-secondary);margin-top:3px;">Clique para visualizar o relatório</div>
+                </div>
+              </div>`;
+            }
+            if (active && !hasFile) {
+              return `<div class="gantt-bar ${cls}" onclick="event.stopPropagation();openAttachForMonth(${a.id},${i})" title="Clique para anexar relatório de ${MONTHS[i]}">
+                ${icon}
+                <div class="gantt-tooltip">
+                  <div class="gantt-tooltip-title">${MONTHS[i]}: ${STATUS_LABELS[v]||'Não agendado'}</div>
+                  <div style="font-size:10px;color:var(--accent);margin-top:3px;">＋ Clique para anexar relatório</div>
                 </div>
               </div>`;
             }
             return `<div class="gantt-bar ${cls}" onclick="event.stopPropagation();toggleMonth(${a.id},${i})">
               ${icon}
-              <div class="gantt-tooltip">
-                <div class="gantt-tooltip-title">${MONTHS[i]}: ${STATUS_LABELS[v]||'Não agendado'}</div>
-                ${hasFile && !active ? '<div style="font-size:10px;color:var(--text-secondary);margin-top:2px;">Arquivo anexado — ative o mês para visualizar</div>' : ''}
-              </div>
+              <div class="gantt-tooltip"><div class="gantt-tooltip-title">${MONTHS[i]}: ${STATUS_LABELS[v]||'Não agendado'}</div></div>
             </div>`;
           }).join('')}
         </div>
@@ -1896,38 +1928,35 @@ let _ganttPopupMonthIdx = null;
 
 function openGanttFilePopup(auditId, triggerEl, monthIdx) {
   const a = state.audits.find(x => x.id === auditId);
-  if (!a?.file) { notify('Nenhum arquivo anexado a esta auditoria.', 'warn'); return; }
-  if (!a.file.data) { notify('Arquivo sem dados. Re-anexe o arquivo para visualizar.', 'warn'); return; }
+  if (!a) return;
+  migrateAuditFiles(a);
+  const file = (a.files || {})[monthIdx];
+  if (!file) { notify('Nenhum arquivo para ' + (monthIdx!=null ? MONTHS[monthIdx] : 'este mês') + '. Edite a auditoria para anexar.', 'warn'); return; }
+  if (!file.data) { notify('Arquivo sem dados. Re-anexe o arquivo.', 'warn'); return; }
 
   _ganttPopupAuditId  = auditId;
   _ganttPopupMonthIdx = monthIdx ?? null;
-
-  // Remove popup anterior se houver
+  _modalPreviewFile   = file;
   closeGanttFilePopup(true);
 
-  const file    = a.file;
   const ext     = (file.name || '').split('.').pop().toLowerCase();
-  const fileIco = {pdf:'📕',jpg:'🖼️',jpeg:'🖼️',png:'🖼️',gif:'🖼️',webp:'🖼️',xls:'📗',xlsx:'📗',csv:'📊',doc:'📘',docx:'📘',txt:'📝'}[ext] || '📄';
+  const fileIco = getFileIcon(file.name);
   const extColor= {pdf:'#ff4757',jpg:'#a855f7',jpeg:'#a855f7',png:'#a855f7',xls:'#00b248',xlsx:'#00b248',csv:'#00b248',doc:'#0066ff',docx:'#0066ff',txt:'#ffb300'}[ext] || 'var(--accent)';
+  const monthLabel = monthIdx != null ? MONTHS[monthIdx] + ' · ' : '';
 
-  const monthLabel = monthIdx != null ? ' · ' + MONTHS[monthIdx] : '';
-
-  // Backdrop
   const backdrop = document.createElement('div');
   backdrop.className = 'gantt-popup-backdrop';
   backdrop.id = 'ganttPopupBackdrop';
   backdrop.onclick = closeGanttFilePopup;
   document.body.appendChild(backdrop);
 
-  // Popup
   const popup = document.createElement('div');
   popup.className = 'gantt-file-popup';
   popup.id = 'ganttFilePopup';
-
   popup.innerHTML = `
     <div class="gantt-file-popup-head">
       <span style="font-size:20px;">${fileIco}</span>
-      <div class="gantt-file-popup-title">${escapeHtml(a.sap)} — ${escapeHtml(file.name)}</div>
+      <div class="gantt-file-popup-title">${escapeHtml(a.sap)} · ${monthLabel}${escapeHtml(file.name)}</div>
       <span style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:10px;background:${extColor}22;color:${extColor};text-transform:uppercase;flex-shrink:0;">${ext}</span>
       <button onclick="closeGanttFilePopup()" style="width:28px;height:28px;border-radius:7px;background:var(--surface);border:1px solid var(--border);color:var(--text);cursor:pointer;font-size:14px;flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all .2s;" onmouseover="this.style.background='var(--danger)';this.style.color='#fff'" onmouseout="this.style.background='var(--surface)';this.style.color='var(--text)'">✕</button>
     </div>
@@ -1939,19 +1968,27 @@ function openGanttFilePopup(auditId, triggerEl, monthIdx) {
     </div>
     <div class="gantt-file-popup-actions">
       <div style="flex:1;font-size:11px;color:var(--text-secondary);display:flex;align-items:center;gap:6px;">
-        <span>${a.client} · ${a.desc.length>30?a.desc.slice(0,28)+'…':a.desc}${monthLabel}</span>
+        <span>${a.client} · ${a.desc.length>28?a.desc.slice(0,26)+'…':a.desc}${monthIdx!=null?' · '+MONTHS[monthIdx]:''}</span>
       </div>
-      <button class="btn btn-sm" onclick="ganttPopupToggleStatus()" title="Alterar status do mês" ${monthIdx==null?'style="display:none"':''}>🔄 Alterar Status</button>
-      <button class="btn btn-sm" onclick="ganttPopupDownload()">⬇ Baixar</button>
+      <button class="btn btn-sm" onclick="ganttPopupToggleStatus()" ${monthIdx==null?'style="display:none"':''}>🔄 Status</button>
+      <button class="btn btn-sm" onclick="downloadModalFile()">⬇ Baixar</button>
       <button class="btn btn-sm btn-primary" onclick="openFullViewer()">⛶ Tela Cheia</button>
     </div>`;
-
-  // Posiciona o popup centralizado na viewport
   popup.style.cssText += ';position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);';
   document.body.appendChild(popup);
-
-  // Renderiza conteúdo no body do popup
   setTimeout(() => renderGanttFileContent(file, ext, document.getElementById('ganttPopupBody')), 50);
+}
+
+// Abre o modal de edição direto na tab de arquivos para o mês clicado
+function openAttachForMonth(auditId, monthIdx) {
+  state.currentEditId = auditId;
+  openEditModal(auditId);
+  notify('📎 Anexe o relatório para ' + MONTHS[monthIdx] + ' no campo abaixo', 'warn');
+  // Rola para a seção de arquivos após modal abrir
+  setTimeout(() => {
+    const grid = document.getElementById('eMonthFilesGrid');
+    if (grid) grid.scrollIntoView({behavior:'smooth', block:'center'});
+  }, 350);
 }
 
 function renderGanttFileContent(file, ext, container) {
@@ -2038,18 +2075,32 @@ function ganttPopupToggleStatus() {
 
 function ganttPopupDownload() {
   const a = state.audits.find(x => x.id === _ganttPopupAuditId);
-  if (!a?.file?.data) { notify('Arquivo não disponível','warn'); return; }
+  const file = (a?.files || {})[_ganttPopupMonthIdx];
+  if (!file?.data) { notify('Arquivo não disponível','warn'); return; }
   const link = document.createElement('a');
-  link.href = a.file.data; link.download = a.file.name; link.click();
-  notify('Download iniciado: ' + a.file.name);
+  link.href = file.data; link.download = file.name; link.click();
+  notify('Download iniciado: ' + file.name);
 }
 
 function openFullViewer() {
-  // Salva o currentViewId e abre o visualizador completo
   if (_ganttPopupAuditId != null) {
     state.currentViewId = _ganttPopupAuditId;
+    const a    = state.audits.find(x => x.id === _ganttPopupAuditId);
+    const file = (a?.files || {})[_ganttPopupMonthIdx];
     closeGanttFilePopup();
-    openFileViewer();
+    if (file?.data) {
+      // Abre direto no visualizador completo
+      const ext   = (file.name||'').split('.').pop().toLowerCase();
+      const icon  = getFileIcon(file.name);
+      const color = {pdf:'#ff4757',jpg:'#a855f7',jpeg:'#a855f7',png:'#a855f7',xls:'#00b248',xlsx:'#00b248',csv:'#00b248',doc:'#0066ff',docx:'#0066ff',txt:'#ffb300'}[ext] || 'var(--accent)';
+      document.getElementById('fvTypeIcon').textContent  = icon;
+      document.getElementById('fvFileName').textContent  = file.name;
+      document.getElementById('fvTypeBadge').textContent = ext.toUpperCase();
+      document.getElementById('fvTypeBadge').style.background = color + '22';
+      document.getElementById('fvTypeBadge').style.color = color;
+      document.getElementById('fileViewer').classList.add('active');
+      renderFileContent(file, ext);
+    }
   }
 }
 
@@ -2126,7 +2177,7 @@ function buildMonthsGrid(prefix) {
   el.innerHTML = MONTHS.map((m,i) => `
     <div class="month-cell">
       <label>${m}</label>
-      <select class="month-select" id="${prefix}M${i}">
+      <select class="month-select" id="${prefix}M${i}" onchange="refreshMonthFilesGrid('${prefix}')">
         <option value="0">—</option>
         <option value="1">📅 Ag.</option>
         <option value="2">✓ Ok</option>
@@ -2138,39 +2189,164 @@ function buildMonthsGrid(prefix) {
 function getMonths(prefix) { return Array.from({length:12}, (_,i) => parseInt(document.getElementById(prefix+'M'+i)?.value||0)); }
 function setMonths(prefix, months) { months.forEach((v,i) => { const el = document.getElementById(prefix+'M'+i); if(el) el.value=v; }); }
 
-// ======= ARQUIVOS =======
-function handleFile(prefix, e) {
-  const f = e.target.files[0];
+// ======= ARQUIVOS POR MÊS =======
+// state.modalFiles[prefix] = { monthIdx: {name, size, type, data}, ... }
+if (!state.modalFiles) state.modalFiles = {};
+
+const FILE_ICONS_MAP = {pdf:'📕',jpg:'🖼️',jpeg:'🖼️',png:'🖼️',gif:'🖼️',webp:'🖼️',bmp:'🖼️',xls:'📗',xlsx:'📗',csv:'📊',doc:'📘',docx:'📘',txt:'📝'};
+
+function getFileIcon(name) { return FILE_ICONS_MAP[(name||'').split('.').pop().toLowerCase()] || '📄'; }
+
+// Constrói/atualiza o grid de arquivos por mês dentro do modal
+function refreshMonthFilesGrid(prefix) {
+  const grid = document.getElementById(prefix + 'MonthFilesGrid');
+  if (!grid) return;
+  const months  = getMonths(prefix);
+  const files   = state.modalFiles[prefix] || {};
+  const active  = months.map((v, i) => ({v, i})).filter(x => x.v > 0);
+
+  if (active.length === 0) {
+    grid.innerHTML = `<div style="font-size:12px;color:var(--text-secondary);padding:10px 0;">Nenhum mês ativo. Defina o status de pelo menos um mês acima.</div>`;
+    return;
+  }
+
+  grid.innerHTML = active.map(({v, i}) => {
+    const f        = files[i];
+    const icon     = f ? getFileIcon(f.name) : '📎';
+    const statusIcon = ['','📅','✓','⚡','⚠'][v] || '';
+    const statusLabel = STATUS_LABELS[v] || '';
+    const hasFile  = !!f;
+    return `
+      <div class="month-file-row ${hasFile ? 'has-file' : ''}" id="${prefix}mfr${i}">
+        <span class="mfr-month">${MONTHS[i]}</span>
+        <span class="mfr-status" title="${statusLabel}">${statusIcon}</span>
+        <div class="mfr-info">
+          ${hasFile
+            ? `<div class="mfr-name">${icon} ${escapeHtml(f.name)}</div>
+               <div class="mfr-size">${(f.size/1024).toFixed(1)} KB</div>`
+            : `<div class="mfr-empty">Sem relatório anexado</div>`}
+        </div>
+        <div class="mfr-actions">
+          ${hasFile ? `
+            <button class="btn btn-sm" title="Visualizar" onclick="previewMonthFile('${prefix}',${i})" style="padding:5px 10px;">👁</button>
+            <button class="btn btn-sm btn-danger" title="Remover" onclick="removeMonthFile('${prefix}',${i})" style="padding:5px 10px;">✕</button>
+          ` : ''}
+          <label class="btn btn-sm ${hasFile ? '' : 'btn-primary'}" style="padding:5px 12px;cursor:pointer;margin:0;" title="${hasFile ? 'Substituir arquivo' : 'Anexar arquivo'}">
+            ${hasFile ? '↺' : '＋ Anexar'}
+            <input type="file" style="display:none;" accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,.txt"
+              onchange="handleMonthFile('${prefix}',${i},this)">
+          </label>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function handleMonthFile(prefix, monthIdx, inputEl) {
+  const f = inputEl.files[0];
   if (!f) return;
   if (f.size > MAX_FILE) { notify('Arquivo muito grande (máx 10MB)', 'error'); return; }
   const reader = new FileReader();
   reader.onload = ev => {
-    const data = {name:f.name, size:f.size, type:f.type, data:ev.target.result};
-    if (prefix === 'n') state.nFileData = data;
-    else state.eFileData = data;
-    document.getElementById(prefix+'FileName').textContent = f.name;
-    document.getElementById(prefix+'FileSize').textContent = (f.size/1024).toFixed(1)+' KB';
-    document.getElementById(prefix+'FilePreview').style.display = 'flex';
+    if (!state.modalFiles[prefix]) state.modalFiles[prefix] = {};
+    state.modalFiles[prefix][monthIdx] = {name: f.name, size: f.size, type: f.type, data: ev.target.result};
+    refreshMonthFilesGrid(prefix);
+    notify('📎 ' + MONTHS[monthIdx] + ': ' + f.name + ' anexado!');
   };
   reader.readAsDataURL(f);
 }
-function removeFile(prefix) {
-  if (prefix === 'n') state.nFileData = null;
-  else state.eFileData = null;
-  document.getElementById(prefix+'FilePreview').style.display = 'none';
-  document.getElementById(prefix+'File').value = '';
+
+function removeMonthFile(prefix, monthIdx) {
+  if (state.modalFiles[prefix]) delete state.modalFiles[prefix][monthIdx];
+  refreshMonthFilesGrid(prefix);
+}
+
+function previewMonthFile(prefix, monthIdx) {
+  const f = (state.modalFiles[prefix] || {})[monthIdx];
+  if (!f?.data) { notify('Arquivo sem dados', 'warn'); return; }
+  // Abre popup inline de preview
+  _ganttPopupAuditId  = null; // não é do gantt
+  _ganttPopupMonthIdx = monthIdx;
+  _modalPreviewFile   = f;
+  closeGanttFilePopup(true);
+
+  const ext     = (f.name||'').split('.').pop().toLowerCase();
+  const fileIco = getFileIcon(f.name);
+  const extColor= {pdf:'#ff4757',jpg:'#a855f7',jpeg:'#a855f7',png:'#a855f7',xls:'#00b248',xlsx:'#00b248',csv:'#00b248',doc:'#0066ff',docx:'#0066ff',txt:'#ffb300'}[ext] || 'var(--accent)';
+
+  const backdrop = document.createElement('div');
+  backdrop.className = 'gantt-popup-backdrop';
+  backdrop.id = 'ganttPopupBackdrop';
+  backdrop.onclick = closeGanttFilePopup;
+  document.body.appendChild(backdrop);
+
+  const popup = document.createElement('div');
+  popup.className = 'gantt-file-popup';
+  popup.id = 'ganttFilePopup';
+  popup.style.cssText = 'position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:1500;';
+  popup.innerHTML = `
+    <div class="gantt-file-popup-head">
+      <span style="font-size:20px;">${fileIco}</span>
+      <div class="gantt-file-popup-title">${MONTHS[monthIdx]} — ${escapeHtml(f.name)}</div>
+      <span style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:10px;background:${extColor}22;color:${extColor};text-transform:uppercase;flex-shrink:0;">${ext}</span>
+      <button onclick="closeGanttFilePopup()" style="width:28px;height:28px;border-radius:7px;background:var(--surface);border:1px solid var(--border);color:var(--text);cursor:pointer;font-size:14px;flex-shrink:0;display:flex;align-items:center;justify-content:center;">✕</button>
+    </div>
+    <div class="gantt-file-popup-body" id="ganttPopupBody"></div>
+    <div class="gantt-file-popup-actions">
+      <span style="flex:1;font-size:11px;color:var(--text-secondary);">${(f.size/1024).toFixed(1)} KB · ${MONTHS[monthIdx]}</span>
+      <button class="btn btn-sm" onclick="downloadModalFile()">⬇ Baixar</button>
+    </div>`;
+  document.body.appendChild(popup);
+  setTimeout(() => renderGanttFileContent(f, ext, document.getElementById('ganttPopupBody')), 30);
+}
+
+let _modalPreviewFile = null;
+function downloadModalFile() {
+  const f = _modalPreviewFile;
+  if (!f?.data) { notify('Arquivo não disponível','warn'); return; }
+  const link = document.createElement('a');
+  link.href = f.data; link.download = f.name; link.click();
+}
+
+// Converte modalFiles para o novo formato files[] da auditoria
+function getModalFilesAsAuditFiles(prefix) {
+  return state.modalFiles[prefix] ? {...state.modalFiles[prefix]} : {};
+}
+
+// Carrega files de uma auditoria no estado do modal
+function loadAuditFilesToModal(prefix, auditFiles) {
+  // Suporte legado: se a auditoria ainda tem `file` (objeto único), migra para `files`
+  state.modalFiles[prefix] = {};
+  if (auditFiles && typeof auditFiles === 'object' && !Array.isArray(auditFiles)) {
+    Object.keys(auditFiles).forEach(k => {
+      const idx = parseInt(k);
+      if (!isNaN(idx)) state.modalFiles[prefix][idx] = auditFiles[k];
+    });
+  }
+}
+
+// Migração de dados legados: `file` → `files`
+function migrateAuditFiles(a) {
+  if (!a.files) a.files = {};
+  // Se tinha o campo antigo `file` (único), coloca no mês 0 como fallback
+  if (a.file && a.file.name) {
+    // Detecta meses ativos e associa ao primeiro
+    const firstActive = a.months.findIndex(v => v > 0);
+    const targetMonth = firstActive >= 0 ? firstActive : 0;
+    if (!a.files[targetMonth]) a.files[targetMonth] = a.file;
+    delete a.file;
+  }
+  return a;
 }
 
 // ======= NOVA AUDITORIA =======
 function openNewModal() {
-  state.nFileData = null;
-  document.getElementById('nFilePreview').style.display = 'none';
-  document.getElementById('nFile').value = '';
+  state.modalFiles['n'] = {};
   ['nSap','nPn','nDesc','nFamily','nResp','nObs'].forEach(id => document.getElementById(id).value = '');
   document.getElementById('nClient').value = 'VW';
   document.getElementById('nRisk').value   = 'Médio';
   document.getElementById('nStatus').value = 'Aprovado';
   setMonths('n', Array(12).fill(0));
+  refreshMonthFilesGrid('n');
   document.getElementById('newModal').classList.add('active');
 }
 
@@ -2194,7 +2370,7 @@ function saveNew() {
     resp:   document.getElementById('nResp').value.trim(),
     status: document.getElementById('nStatus').value,
     obs:    document.getElementById('nObs').value.trim(),
-    file:   state.nFileData
+    files:  getModalFilesAsAuditFiles('n')
   });
   saveAudits();
   state.filtered = [...state.audits];
@@ -2210,8 +2386,9 @@ function saveNew() {
 function openEditModal(id) {
   const a = state.audits.find(x => x.id === id);
   if (!a) return;
+  migrateAuditFiles(a); // migra dados legados se necessário
   state.currentEditId = id;
-  state.eFileData = a.file ? {...a.file} : null;
+  loadAuditFilesToModal('e', a.files);
   document.getElementById('editModalTitle').textContent = 'Editar — '+a.sap;
   document.getElementById('eSap').value    = a.sap    || '';
   document.getElementById('ePn').value     = a.pn     || '';
@@ -2223,13 +2400,7 @@ function openEditModal(id) {
   document.getElementById('eStatus').value = a.status || 'Aprovado';
   document.getElementById('eObs').value    = a.obs    || '';
   setMonths('e', a.months || Array(12).fill(0));
-  if (a.file) {
-    document.getElementById('eFileName').textContent = a.file.name;
-    document.getElementById('eFileSize').textContent = (a.file.size/1024).toFixed(1)+' KB';
-    document.getElementById('eFilePreview').style.display = 'flex';
-  } else {
-    document.getElementById('eFilePreview').style.display = 'none';
-  }
+  refreshMonthFilesGrid('e');
   document.getElementById('editModal').classList.add('active');
 }
 
@@ -2246,7 +2417,8 @@ function saveEdit() {
   a.status = document.getElementById('eStatus').value;
   a.obs    = document.getElementById('eObs').value.trim();
   a.months = getMonths('e');
-  if (state.eFileData) a.file = state.eFileData;
+  a.files  = getModalFilesAsAuditFiles('e');
+  delete a.file; // remove campo legado se existir
   saveAudits();
   state.filtered = [...state.audits];
   updateFilterOptions();
@@ -2270,17 +2442,20 @@ function deleteAudit() {
   notify('Auditoria excluída', 'warn');
 }
 
+
 // ======= VISUALIZAÇÃO =======
 function viewAudit(id) {
   const a = state.audits.find(x => x.id === id);
   if (!a) return;
+  migrateAuditFiles(a);
   state.currentViewId = id;
   document.getElementById('viewModalTitle').textContent = a.sap;
   const rColor = RISK_COLORS[a.risk] || 'var(--accent)';
   const sColor = a.status==='Aprovado'?'var(--success)':a.status==='Pendente'?'var(--warning)':'var(--danger)';
   const monthsHtml = `<div class="months-preview">${a.months.map((v,i) => {
     const bg = ['var(--border)','rgba(0,198,255,.7)','rgba(0,230,118,.7)','rgba(255,179,0,.7)','rgba(255,61,87,.7)'][v] || 'var(--border)';
-    return `<div class="mp-bar" style="background:${bg};" title="${MONTHS[i]}: ${STATUS_LABELS[v]||'—'}">${MONTHS[i]}</div>`;
+    const hasF = !!(a.files && a.files[i]);
+    return `<div class="mp-bar" style="background:${bg};${hasF?'outline:2px solid rgba(255,255,255,.6);outline-offset:-2px;':''}" title="${MONTHS[i]}: ${STATUS_LABELS[v]||'—'}${hasF?' · 📎 arquivo':''}">${MONTHS[i]}${hasF?'<span style="font-size:8px;display:block;opacity:.9;">📎</span>':''}</div>`;
   }).join('')}</div>`;
   document.getElementById('viewGrid').innerHTML = `
     <div class="view-item"><div class="view-label">PN Cliente</div><div class="view-value">${a.pn}</div></div>
@@ -2293,27 +2468,112 @@ function viewAudit(id) {
     <div class="view-item full"><div class="view-label">Observações</div><div class="view-value" style="color:var(--text-secondary);font-size:13px;">${a.obs||'—'}</div></div>
     <div class="view-item full"><div class="view-label">Cronograma 2026</div>${monthsHtml}</div>
   `;
-  if (a.file) {
-    const ext = (a.file.name||'').split('.').pop().toLowerCase();
-    const icons  = {pdf:'📕',jpg:'🖼️',jpeg:'🖼️',png:'🖼️',gif:'🖼️',webp:'🖼️',xls:'📗',xlsx:'📗',csv:'📊',doc:'📘',docx:'📘',txt:'📝'};
-    document.getElementById('viewFileName').textContent = a.file.name;
-    document.getElementById('viewFileSize').textContent = (a.file.size/1024).toFixed(1)+' KB';
-    document.getElementById('viewFileIcon').textContent = icons[ext] || '📄';
-    document.getElementById('viewFileArea').style.display = 'flex';
-    const viewBtn = document.querySelector('#viewFileArea .btn-primary');
-    if (viewBtn) viewBtn.style.display = a.file.data ? '' : 'none';
+
+  // Seção de arquivos por mês
+  const filesArea = document.getElementById('viewFilesArea');
+  const files = a.files || {};
+  const fileEntries = Object.entries(files).filter(([,f]) => f && f.name);
+  if (fileEntries.length > 0) {
+    filesArea.innerHTML = `
+      <div style="font-size:11px;font-weight:700;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.7px;margin:16px 0 8px;">📎 Relatórios Anexados</div>
+      ${fileEntries.map(([mi, f]) => {
+        const monthIdx = parseInt(mi);
+        const ext = (f.name||'').split('.').pop().toLowerCase();
+        const icon = getFileIcon(f.name);
+        const v = a.months[monthIdx] ?? 0;
+        return `<div class="file-attached" style="margin-bottom:8px;">
+          <div class="file-attached-icon" style="font-size:22px;background:var(--surface);">${icon}</div>
+          <div class="file-attached-info">
+            <div class="file-attached-name">${escapeHtml(f.name)}</div>
+            <div class="file-attached-size">${MONTHS[monthIdx]} · ${STATUS_LABELS[v]||'—'} · ${(f.size/1024).toFixed(1)} KB</div>
+          </div>
+          ${f.data ? `<button class="btn btn-sm btn-primary" onclick="viewMonthFileFromModal(${monthIdx})">👁 Ver</button>` : ''}
+          <button class="btn btn-sm" onclick="downloadMonthFileFromModal(${monthIdx})">⬇ Baixar</button>
+        </div>`;
+      }).join('')}`;
   } else {
-    document.getElementById('viewFileArea').style.display = 'none';
+    filesArea.innerHTML = '';
   }
+
   document.getElementById('viewModal').classList.add('active');
 }
-function openEditFromView() { closeModal('viewModal'); openEditModal(state.currentViewId); }
-function downloadAttachment() {
+
+function viewMonthFileFromModal(monthIdx) {
   const a = state.audits.find(x => x.id === state.currentViewId);
-  if (!a?.file?.data) { notify('Arquivo não disponível para download','warn'); return; }
+  const f = a?.files?.[monthIdx];
+  if (!f?.data) { notify('Arquivo não disponível', 'warn'); return; }
+  _modalPreviewFile   = f;
+  _ganttPopupMonthIdx = monthIdx;
+  _ganttPopupAuditId  = null;
+  closeGanttFilePopup(true);
+
+  const ext     = (f.name||'').split('.').pop().toLowerCase();
+  const fileIco = getFileIcon(f.name);
+  const extColor= {pdf:'#ff4757',jpg:'#a855f7',jpeg:'#a855f7',png:'#a855f7',xls:'#00b248',xlsx:'#00b248',csv:'#00b248',doc:'#0066ff',docx:'#0066ff',txt:'#ffb300'}[ext] || 'var(--accent)';
+
+  const backdrop = document.createElement('div');
+  backdrop.className = 'gantt-popup-backdrop';
+  backdrop.id = 'ganttPopupBackdrop';
+  backdrop.style.zIndex = '1600';
+  backdrop.onclick = closeGanttFilePopup;
+  document.body.appendChild(backdrop);
+
+  const popup = document.createElement('div');
+  popup.className = 'gantt-file-popup';
+  popup.id = 'ganttFilePopup';
+  popup.style.cssText = 'position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:1601;';
+  popup.innerHTML = `
+    <div class="gantt-file-popup-head">
+      <span style="font-size:20px;">${fileIco}</span>
+      <div class="gantt-file-popup-title">${MONTHS[monthIdx]} — ${escapeHtml(f.name)}</div>
+      <span style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:10px;background:${extColor}22;color:${extColor};text-transform:uppercase;flex-shrink:0;">${ext}</span>
+      <button onclick="closeGanttFilePopup()" style="width:28px;height:28px;border-radius:7px;background:var(--surface);border:1px solid var(--border);color:var(--text);cursor:pointer;font-size:14px;flex-shrink:0;display:flex;align-items:center;justify-content:center;">✕</button>
+    </div>
+    <div class="gantt-file-popup-body" id="ganttPopupBody"></div>
+    <div class="gantt-file-popup-actions">
+      <span style="flex:1;font-size:11px;color:var(--text-secondary);">${(f.size/1024).toFixed(1)} KB · ${MONTHS[monthIdx]}</span>
+      <button class="btn btn-sm" onclick="downloadModalFile()">⬇ Baixar</button>
+    </div>`;
+  document.body.appendChild(popup);
+  setTimeout(() => renderGanttFileContent(f, ext, document.getElementById('ganttPopupBody')), 30);
+}
+
+function downloadMonthFileFromModal(monthIdx) {
+  const a = state.audits.find(x => x.id === state.currentViewId);
+  const f = a?.files?.[monthIdx];
+  if (!f?.data) { notify('Arquivo não disponível','warn'); return; }
   const link = document.createElement('a');
-  link.href = a.file.data; link.download = a.file.name; link.click();
-  notify('Download iniciado: ' + a.file.name);
+  link.href = f.data; link.download = f.name; link.click();
+  notify('Download: ' + f.name);
+}
+
+function openEditFromView() { closeModal('viewModal'); openEditModal(state.currentViewId); }
+
+function downloadAttachment() {
+  // Legado — baixa o primeiro arquivo disponível
+  const a = state.audits.find(x => x.id === (state.currentViewId || _ganttPopupAuditId));
+  const files = a?.files || {};
+  const first = Object.values(files).find(f => f?.data);
+  if (!first) { notify('Arquivo não disponível para download','warn'); return; }
+  const link = document.createElement('a');
+  link.href = first.data; link.download = first.name; link.click();
+  notify('Download iniciado: ' + first.name);
+}
+
+function openFileViewer() {
+  // Legado: abre o primeiro arquivo com dados
+  const a = state.audits.find(x => x.id === state.currentViewId);
+  if (!a) return;
+  migrateAuditFiles(a);
+  const files = a.files || {};
+  const entry = Object.entries(files).find(([,f]) => f?.data);
+  if (!entry) { notify('Nenhum arquivo com dados disponível.', 'warn'); return; }
+  const [mi, file] = entry;
+  state.currentViewId = a.id;
+  _ganttPopupAuditId  = a.id;
+  _ganttPopupMonthIdx = parseInt(mi);
+  closeGanttFilePopup(true);
+  openGanttFilePopup(a.id, null, parseInt(mi));
 }
 
 // ======= IMPRESSÃO =======
@@ -2665,9 +2925,14 @@ Object.assign(window, {
   filterGantt, clearFilters,
   toggleMonth,
   // Gantt file popup
-  openGanttFilePopup, closeGanttFilePopup,
+  openGanttFilePopup, closeGanttFilePopup, openAttachForMonth,
   ganttPopupToggleStatus, ganttPopupDownload, openFullViewer,
-  handleFile, removeFile,
+  // Per-month file handling
+  handleMonthFile, removeMonthFile, previewMonthFile,
+  refreshMonthFilesGrid, downloadModalFile,
+  // View modal per-month
+  viewMonthFileFromModal, downloadMonthFileFromModal,
+  // Import/export
   openImportModal, closeImportModal,
   handleImportFile, applyImport, importBackupJSON,
   exportToExcel, exportToCSV, exportToPrint,
